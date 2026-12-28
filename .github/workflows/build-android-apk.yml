@@ -37,6 +37,11 @@ jobs:
       - name: Generate Android project (Expo Prebuild)
         run: npx expo prebuild --platform android --non-interactive --clean
 
+      - name: Align Kotlin version (1.9.25)
+        run: |
+          echo "android.kotlinVersion=1.9.25" >> android/gradle.properties
+          sed -i 's/1\.9\.24/1.9.25/g' android/build.gradle
+
       - name: Build standalone APK
         working-directory: android
         run: |

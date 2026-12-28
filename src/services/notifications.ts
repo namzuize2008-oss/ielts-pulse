@@ -4,6 +4,7 @@ import { getPrioritizedQueue, getStats } from '../db/database';
 import { AppSettings } from '../types';
 
 const ANDROID_CHANNEL_ID = 'ielts-hourly';
+const PASTEL_ACCENT = '#c2e3e1';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -18,8 +19,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: 'IELTS Pulse · Nhắc từ vựng mỗi giờ',
       importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 180, 100, 180],
-      lightColor: '#c2e3e1',
+      vibrationPattern: [0, 160, 90, 160],
+      lightColor: PASTEL_ACCENT,
     });
   }
   const { status: existing } = await Notifications.getPermissionsAsync();
@@ -39,11 +40,24 @@ export async function sendTestNotification(): Promise<{ ok: boolean; message: st
     if (!granted) {
       return { ok: false, message: 'Chưa có quyền thông báo trên máy.' };
     }
+    const [sample] = await getPrioritizedQueue(1);
+    const title = sample ? `${sample.word}  ${sample.ipa}` : 'IELTS Pulse · Test';
+    const subtitle = sample
+      ? `Band ${sample.band} · ${sample.topic} · P${sample.priority}`
+      : 'Chạm để mở thẻ Flashcard pastel';
+    const body = sample
+      ? `📖 ${sample.meaning}\n✍️ "${sample.writingExample}"${
+          sample.writingExampleVi ? `\n🇻🇳 ${sample.writingExampleVi}` : ''
+        }`
+      : 'Thông báo hoạt động tốt! Chạm vào để mở thẻ Flashcard.';
+
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'IELTS Pulse · Test thông báo',
-        body: 'Hoạt động tốt rồi! Ví dụ: "Consistent daily practice builds lasting fluency."',
-        data: { type: 'test' },
+        title,
+        subtitle,
+        body,
+        color: PASTEL_ACCENT,
+        data: { type: 'test', wordId: sample?.id },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
@@ -53,7 +67,10 @@ export async function sendTestNotification(): Promise<{ ok: boolean; message: st
       },
     });
     const pending = await getScheduledCount();
-    return { ok: true, message: `Đã hẹn nổ sau 5 giây! (Hiện có ${pending} lịch trong máy)` };
+    return {
+      ok: true,
+      message: `Đã hẹn nổ sau 5 giây! Chạm vào thông báo để mở thẻ pastel. (Hiện có ${pending} lịch trong máy)`,
+    };
   } catch (e: any) {
     return { ok: false, message: `Lỗi: ${e?.message || String(e)}` };
   }
@@ -95,12 +112,14 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
       if (h === settings.quizStartHour) {
         const missedMsg =
           stats.missed > 0
-            ? `Bạn có ${stats.missed} từ bỏ lỡ hôm nay — vào ôn & kiểm tra nhé!`
-            : 'Vào làm bài trắc nghiệm khó, điền đục lỗ & đọc hiểu ngay nhé!';
+            ? `📝 Bạn còn ${stats.missed} từ bỏ lỡ hôm nay — chạm để ôn & làm kiểm tra tối nhé!`
+            : '📝 Vào làm bài trắc nghiệm khó, điền đục lỗ & đọc hiểu ngay nhé!';
         await Notifications.scheduleNotificationAsync({
           content: {
-            title: `IELTS Pulse · Kiểm tra tối (${settings.quizStartHour}:00)`,
+            title: `🌙 IELTS Pulse · Kiểm tra tối`,
+            subtitle: `Lịch ${settings.quizStartHour}:00`,
             body: missedMsg,
+            color: PASTEL_ACCENT,
             data: { type: 'quiz' },
           },
           trigger,
@@ -109,12 +128,14 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
         const w = queue[wordIdx % queue.length];
         wordIdx++;
         const exLine = w.writingExample
-          ? `\nVí dụ: "${w.writingExample}"${w.writingExampleVi ? `\nNghĩa: ${w.writingExampleVi}` : ''}`
+          ? `\n✍️ "${w.writingExample}"${w.writingExampleVi ? `\n🇻🇳 ${w.writingExampleVi}` : ''}`
           : '';
         await Notifications.scheduleNotificationAsync({
           content: {
-            title: `${w.word} ${w.ipa} · Band ${w.band} (P${w.priority})`,
-            body: `${w.meaning}${exLine}`,
+            title: `${w.word}  ${w.ipa}`,
+            subtitle: `Band ${w.band} · ${w.topic} · P${w.priority}`,
+            body: `📖 ${w.meaning}${exLine}`,
+            color: PASTEL_ACCENT,
             data: { type: 'word', wordId: w.id },
           },
           trigger,

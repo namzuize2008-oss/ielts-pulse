@@ -38,7 +38,7 @@ import {
   updateWordProgress,
   upsertWordPack,
 } from './src/db/database';
-import { rescheduleAllNotifications } from './src/services/notifications';
+import { rescheduleAllNotifications, sendTestNotification } from './src/services/notifications';
 import { pullSyncSnapshot, pushSyncSnapshot } from './src/services/syncService';
 import { getPalette, PASTEL_THEMES, PRIORITY_META } from './src/theme';
 import { StickerCard } from './src/components/StickerCard';

@@ -630,6 +630,14 @@ export default function App() {
                 <Text style={[styles.smallMuted, { color: p.inkMuted, marginTop: 6 }]}>
                   Dùng local notifications của {Platform.OS === 'ios' ? 'iOS' : 'Android'} — tự nổ đúng giờ cả khi khóa màn hình.
                 </Text>
+             <TouchableOpacity
+                  onPress={async () => {
+                    const res = await sendTestNotification();
+                    Alert.alert(res.ok ? 'Đã hẹn thông báo test' : 'Không hẹn được', res.message);
+                  }}
+                  style={[styles.btn, { backgroundColor: p.mint, borderColor: p.border, marginTop: 10 }]}>
+                  <Text style={styles.btnText}>Test thông báo (nổ sau 5 giây)</Text>
+                </TouchableOpacity>
               </StickerCard>
 
               <StickerCard stripeColor={p.mint} borderColor={p.border} cardColor={p.card} shadowColor={p.shadow}>

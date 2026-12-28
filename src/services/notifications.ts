@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import { getPrioritizedQueue, getStats } from '../db/database';
 import { AppSettings } from '../types';
 
+const ANDROID_CHANNEL_ID = 'ielts-hourly';
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -13,7 +15,7 @@ Notifications.setNotificationHandler({
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('ielts-hourly', {
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: 'IELTS Pulse · Nhắc từ vựng mỗi giờ',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 180, 100, 180],
@@ -26,11 +28,37 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
-/**
- * Schedules local OS notifications directly from the 5-tier priority queue.
- * Respects iOS's 64-pending-notification limit by scheduling up to 48 hours ahead,
- * automatically refreshed whenever the user opens the app or edits vocabulary!
- */
+export async function getScheduledCount(): Promise<number> {
+  const items = await Notifications.getAllScheduledNotificationsAsync();
+  return items.length;
+}
+
+export async function sendTestNotification(): Promise<{ ok: boolean; message: string }> {
+  try {
+    const granted = await requestNotificationPermission();
+    if (!granted) {
+      return { ok: false, message: 'Chưa có quyền thông báo trên máy.' };
+    }
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'IELTS Pulse · Test thông báo',
+        body: 'Hoạt động tốt rồi! Ví dụ: "Consistent daily practice builds lasting fluency."',
+        data: { type: 'test' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 5,
+        repeats: false,
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+      },
+    });
+    const pending = await getScheduledCount();
+    return { ok: true, message: `Đã hẹn nổ sau 5 giây! (Hiện có ${pending} lịch trong máy)` };
+  } catch (e: any) {
+    return { ok: false, message: `Lỗi: ${e?.message || String(e)}` };
+  }
+}
+
 export async function rescheduleAllNotifications(settings: AppSettings) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!settings.autoNotify) return 0;
@@ -42,7 +70,6 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
   const end = Math.max(start + 1, Math.min(24, settings.endHour || 24));
   const hoursPerDay = end - start + 1;
 
-  // Schedule 2 full days ahead (~36 vocab + 2 quiz reminders <= 64 iOS cap)
   const queue = await getPrioritizedQueue(Math.max(40, hoursPerDay * 2));
   const stats = await getStats();
   if (!queue.length) return 0;
@@ -59,6 +86,12 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
       fireDate.setHours(h === 24 ? 23 : h, h === 24 ? 59 : 0, 0, 0);
       if (fireDate <= now) continue;
 
+      const trigger = {
+        type: Notifications.SchedulableTriggerInputTypes.DATE as const,
+        date: fireDate,
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+      };
+
       if (h === settings.quizStartHour) {
         const missedMsg =
           stats.missed > 0
@@ -70,7 +103,7 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
             body: missedMsg,
             data: { type: 'quiz' },
           },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireDate },
+          trigger,
         });
       } else {
         const w = queue[wordIdx % queue.length];
@@ -84,7 +117,7 @@ export async function rescheduleAllNotifications(settings: AppSettings) {
             body: `${w.meaning}${exLine}`,
             data: { type: 'word', wordId: w.id },
           },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireDate },
+          trigger,
         });
       }
       scheduled++;

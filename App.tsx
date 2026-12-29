@@ -140,7 +140,7 @@ export default function App() {
     })();
 
     // Tap notification -> open word detail or jump straight to 23:00 Quiz!
-    const sub = const handleNotificationOpen = async (resp: Notifications.NotificationResponse | null) => {
+    const handleNotificationOpen = async (resp: Notifications.NotificationResponse | null) => {
       if (!resp) return;
       const data = resp.notification.request.content.data as any;
       if (data?.type === 'quiz') {

@@ -2,18 +2,18 @@
   "expo": {
     "name": "IELTS Pulse",
     "slug": "ielts-pulse",
-    "version": "5.0.0",
+    "version": "8.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#faf8f2",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ieltspulse.notebook",
-      "buildNumber": "5"
+      "buildNumber": "9"
     },
     "android": {
       "package": "com.ieltspulse.notebook",
-      "versionCode": 5,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#c2e3e1"
       },
@@ -31,10 +31,11 @@
           "defaultChannel": "ielts-hourly"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "./plugins/withIeltsWidget"
     ],
     "extra": {
-      "schemaVersion": 6
+      "schemaVersion": 8
     }
   }
 }

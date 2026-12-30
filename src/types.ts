@@ -1,5 +1,4 @@
 export type WordStatus = 'learning' | 'review' | 'mastered';
-export type PriorityLevel = 1 | 2 | 3 | 4 | 5;
 export type ThemeId = 'mint' | 'sage' | 'butter' | 'blush';
 
 export interface VocabWord {
@@ -11,7 +10,14 @@ export interface VocabWord {
   stage: number;
   topic: string;
   source: string;
-  priority: PriorityLevel;
+  /** Daily schedule date ("YYYY-MM-DD") assigned by user or AI roadmap. */
+  scheduledDate: string;
+  /** Optional relative day number inside an imported pack (1, 2, 3...). */
+  dayIndex: number;
+  /** Optional default notification hour (7..24) set by note file; 0 = auto-slot. */
+  scheduledHour?: number;
+  /** Non-displacing sticky repeat date ("YYYY-MM-DD") set by nightly Tinder swipe-left. */
+  pinnedDate: string;
   meaning: string;
   writingExample: string;
   writingExampleVi: string;
@@ -23,12 +29,20 @@ export interface VocabWord {
   seenToday: boolean;
 }
 
+export interface DayPackSummary {
+  scheduledDate: string;
+  dayIndex: number;
+  isLocked: boolean;
+  words: VocabWord[];
+}
+
 export interface RoadmapItem {
   id: string;
+  dayIndex?: number;
+  scheduledDate?: string;
   week: string;
   label: string;
   topic: string;
-  priority?: PriorityLevel;
   targetWords: string[];
   note?: string;
 }
@@ -69,10 +83,12 @@ export interface PassageQuiz {
 export interface RoadmapQuizPack {
   packName: string;
   source?: string;
+  startDate?: string;
   schemaVersion?: number;
+  resetExisting?: boolean;
   roadmap: RoadmapItem[];
   words?: Partial<VocabWord>[];
-  quizzes: {
+  quizzes?: {
     mcq: McqQuestion[];
     cloze: ClozeQuestion[];
     passage: PassageQuiz;
@@ -88,10 +104,15 @@ export interface AppSettings {
   themeId: ThemeId;
   darkMode: boolean;
   streak: number;
+  longestStreak: number;
+  lastStudyDate: string;
+  streakHistory: string[];
   monthlyTarget: number;
   monthlyDone: number;
   syncUrl: string;
   syncKey: string;
+  driveScriptUrl: string;
+  driveScriptToken: string;
   lastPackName: string;
 }
 
@@ -101,7 +122,9 @@ export interface WordFilter {
   source?: string;
   stage?: number;
   band?: string;
+  scheduledDate?: string;
   onlyMissed?: boolean;
+  onlyPinned?: boolean;
   limit?: number;
   offset?: number;
 }
